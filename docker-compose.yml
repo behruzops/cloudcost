@@ -1,0 +1,38 @@
+# CloudCost — FinOps analytics dashboard
+# `docker compose up -d` then open http://localhost:8500
+#
+# Read-only IAM creds required for the cloud accounts you want to analyse.
+# NOTE: Source code is NOT in this repository — see LICENSE.
+
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:24-alpine
+    container_name: cloudcost_ch
+    restart: unless-stopped
+    volumes:
+      - cloudcost_ch_data:/var/lib/clickhouse
+    networks: [cc]
+
+  cloudcost:
+    image: behruzops/cloudcost:latest
+    container_name: cloudcost
+    restart: unless-stopped
+    depends_on: [clickhouse]
+    ports:
+      - "8500:8500"
+    environment:
+      CLICKHOUSE_URL: http://clickhouse:8123
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      AWS_ROLE_ARN: ${AWS_ROLE_ARN:-}
+      GCP_SERVICE_ACCOUNT_JSON: ${GCP_SERVICE_ACCOUNT_JSON:-}
+      AZURE_TENANT_ID: ${AZURE_TENANT_ID:-}
+      AZURE_CLIENT_ID: ${AZURE_CLIENT_ID:-}
+      AZURE_CLIENT_SECRET: ${AZURE_CLIENT_SECRET:-}
+    networks: [cc]
+
+volumes:
+  cloudcost_ch_data:
+
+networks:
+  cc:
+    driver: bridge
